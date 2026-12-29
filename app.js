@@ -1,115 +1,1487 @@
-const D=86400000,T0=new Date();T0.setHours(0,0,0,0);
-// SAMPLE DATA: real programme names, but every figure/date is illustrative and unverified. Replace via admin/verification pipeline.
-const S=[
-{id:"chevening",n:"Chevening Scholarships",o:"UK Government",c:"United Kingdom",lv:"Master's",f:["Any field"],fund:"Full",st:"Tuition, living stipend, travel (check official terms)",gpa:0,ielts:6.5,need:0,noExp:0,dev:1,d:20,diff:"Highly competitive",u:"https://www.chevening.org"},
-{id:"daad",n:"DAAD Study Scholarships",o:"DAAD",c:"Germany",lv:"Master's",f:["Engineering","Computer Science","Business"],fund:"Full",st:"Monthly stipend, insurance allowance (check official terms)",gpa:3.3,ielts:6.0,need:0,noExp:1,dev:1,d:55,diff:"Competitive",u:"https://www.daad.de"},
-{id:"fulbright",n:"Fulbright Foreign Student Program",o:"U.S. Government",c:"United States",lv:"Master's",f:["Any field"],fund:"Full",st:"Varies by country programme",gpa:3.5,ielts:6.5,need:0,noExp:0,dev:0,d:-30,diff:"Highly competitive",u:"https://foreign.fulbrightonline.org"},
-{id:"gks",n:"Global Korea Scholarship",o:"Government of Korea",c:"South Korea",lv:"Bachelor's",f:["Any field"],fund:"Full",st:"Tuition, stipend, airfare, language training (check official terms)",gpa:3.0,ielts:0,need:0,noExp:1,dev:1,d:90,diff:"Competitive",u:"https://www.studyinkorea.go.kr"},
-{id:"mext",n:"MEXT Scholarship",o:"Government of Japan",c:"Japan",lv:"Bachelor's",f:["Engineering","Science"],fund:"Full",st:"Tuition, monthly allowance (check official terms)",gpa:3.0,ielts:0,need:0,noExp:1,dev:1,d:6,diff:"Competitive",u:"https://www.studyinjapan.go.jp"},
-{id:"turkiye",n:"Türkiye Burslari",o:"Government of Türkiye",c:"Türkiye",lv:"Bachelor's",f:["Any field"],fund:"Full",st:"Tuition, housing, stipend (check official terms)",gpa:0,ielts:0,need:0,noExp:1,dev:1,d:120,diff:"Moderate",u:"https://turkiyeburslari.gov.tr"},
-{id:"csc",n:"Chinese Government Scholarship",o:"China Scholarship Council",c:"China",lv:"PhD",f:["Any field"],fund:"Full",st:"Tuition, accommodation, stipend (check official terms)",gpa:0,ielts:6.0,need:0,noExp:0,dev:1,d:-5,diff:"Competitive",u:"https://www.campuschina.org"},
-{id:"erasmus",n:"Erasmus Mundus Joint Masters",o:"European Commission",c:"Europe (multi-country)",lv:"Master's",f:["Computer Science","Engineering","Law","Business"],fund:"Partial",st:"Varies by consortium",gpa:3.2,ielts:6.5,need:0,noExp:0,dev:0,d:300,diff:"Highly competitive",u:"https://erasmus-plus.ec.europa.eu"}];
-const EX=["Volunteering","Leadership","Olympiads","Research","Internship","Programming projects","Entrepreneurship","Publications","Awards"];
-const ST=["Interested","Saved","Preparing documents","In progress","Submitted","Interview","Accepted","Rejected"];
-const DOCS=["Passport / ID","Academic transcripts","Motivation letter","CV","Recommendation letters","Language certificate"];
-const STEPS=["Open the official website and read the current call for applications.","Check mandatory eligibility (nationality, degree, language) before anything else.","Create an applicant account.","Complete the application form.","Upload transcripts and ID.","Write and upload your motivation letter / statement.","Request recommendation letters early.","Upload your language certificate.","Review everything, then submit before the deadline.","Monitor your email and the applicant portal for status updates."];
-let ls=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},sv=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
-let E=null,vr=ls("vr",{}),LG={chevening:"English",daad:"German / English",fulbright:"English",gks:"Korean / English",mext:"Japanese / English",turkiye:"Turkish / English",csc:"Chinese / English",erasmus:"English"},CT={chevening:"London Edinburgh Manchester",daad:"Berlin Munich Aachen",fulbright:"Boston New York Austin",gks:"Seoul Busan",mext:"Tokyo Kyoto Osaka",turkiye:"Istanbul Ankara",csc:"Beijing Shanghai",erasmus:"Leuven Lisbon Bologna"},tr=ls("tr",{}),pr=ls("pr",{nat:"",gpa:"",lv:"Master's",field:"",ielts:"",ex:[]}),cmp=ls("cmp",[]),F={q:"",c:"",lv:"",fund:"",noExp:false,dl:""};
-Object.assign(S.find(x=>x.id==="chevening"),{dt:"2026-10-06",vf:"16 Nov 2026",rate:"About 2–3%: roughly 1,800 awards from 50,000–65,000 applications (unofficial estimate)",note:"The 2027/28 call closed on 6 Oct 2026 (11:00 UTC). The next call is expected to open around August 2027.",tip:"Four essays cover leadership, networking, career plan and study choice. You must also apply to three UK courses."});
-Object.assign(S.find(x=>x.id==="turkiye"),{dt:"2027-02-20",vf:"16 Nov 2026",rate:"About 2.5–4%: YTB reports 125,668 applications in 2025 and nearly 200,000 in 2026, for roughly 5,000 awards (the award count comes from guides, not YTB)",note:"The 2027 call is not confirmed yet. The 2026 call ran 10 Jan to 20 Feb, so this date is an estimate.",tip:"No admission letter is needed to apply. The minimum GPA is only the entry ticket; winners are usually well above it."});
-Object.assign(S.find(x=>x.id==="erasmus"),{n:"Erasmus Mundus Joint Masters",c:"Various EU countries (per programme)",dt:"2027-01-15",vf:"16 Nov 2026",fund:"Full",st:"Reported: €1,400/month for up to 24 months plus tuition, travel and insurance (confirm per programme)",rate:"Unofficial estimates of 2–5% for competitive programmes; some sources report higher. Varies by programme.",note:"Every programme sets its own deadline; many close between Dec 2026 and Feb 2027. The date shown is only a typical example.",tip:"Apply to up to three programmes and write a fresh motivation letter for each."});
-S.push({id:"hungaricum",n:"Stipendium Hungaricum",o:"Government of Hungary",c:"Hungary",lv:"Bachelor's / Master's / PhD",f:["Any field"],fund:"Full",st:"See the official call for stipend, housing and insurance",gpa:0,ielts:0,need:0,noExp:1,dev:1,d:0,dt:"2027-01-15",diff:"Competitive",u:"https://stipendiumhungaricum.hu",vf:"16 Nov 2026",rate:"About 5–7%: the call reports about 4,500 awards from 66,000–80,000 applications",note:"The 2027/28 call was not published as of mid-Oct 2026. The 2026/27 deadline was 15 Jan 2026, so this date is an estimate. Your country's sending partner may set an earlier deadline.",tip:"Apply on the DreamApply platform. Universities may add entrance exams or interviews."});
-S.push({id:"swedish",n:"Swedish Institute Scholarships for Global Professionals",o:"Swedish Institute",c:"Sweden",lv:"Master's",f:["Any field"],fund:"Full",st:"Reported: tuition, living allowance, travel grant (confirm on si.se)",gpa:0,ielts:0,need:0,noExp:0,dev:1,d:0,dt:"2027-01-15",diff:"Highly competitive",u:"https://si.se/en/apply/scholarships/swedish-institute-scholarships-for-global-professionals",vf:"16 Nov 2026",rate:"About 2–6% (unofficial); roughly 300–350 awards a year",note:"Two steps: apply for a master's through University Admissions (about 15 Jan 2027), then submit the SI form (reported as 9–25 Feb 2027; sources differ). Only citizens of selected countries can apply.",tip:"Show leadership, work experience and a plan to contribute to sustainable development in your home country."});
-Object.assign(S.find(x=>x.id==="daad"),{lv:"Master's / PhD",dt:"2026-10-30",vf:"20 Nov 2026",st:"Monthly stipend (reported about \u20ac992 for master's) plus allowances; confirm on the DAAD database",rate:"Not published in the sources I found",note:"Deadlines depend on the programme and your home country. For 2027/28, many calls closed between 24 Sep and 30 Oct 2026. Check the DAAD scholarship database for your country.",tip:"Pick an eligible programme first. You cannot apply if you already hold a master's degree or have lived in Germany for more than 15 months at the deadline.",u:"https://www.daad.de/en/studying-in-germany/scholarships/"});
-Object.assign(S.find(x=>x.id==="gks"),{lv:"Bachelor's / Master's / PhD",dt:"2026-09-30",vf:"20 Nov 2026",rate:"About 286 undergraduate awards reported (unofficial); applicant numbers not found",note:"The 2027 undergraduate guidelines were published in Sep 2026. Embassy deadlines vary by country (one source: 30 Sep 2026) and university-track deadlines run into Nov 2026. Graduate calls usually run Feb\u2013Mar.",tip:"Find out whether your country uses the Embassy Track or the University Track. The package includes a one-year Korean language programme.",u:"https://www.studyinkorea.go.kr"});
-Object.assign(S.find(x=>x.id==="mext"),{lv:"Bachelor's / Master's / PhD",dt:"2027-05-25",vf:"20 Nov 2026",rate:"Not published in the sources I found",note:"The 2027 round closed between May and Aug 2026 depending on the embassy. Recruitment for the next intake usually runs April\u2013May, with the first screening between May and July.",tip:"Apply through the Japanese embassy in your country of nationality. Never send documents to MEXT in Japan. Written exams and an interview follow.",u:"https://www.studyinjapan.go.jp/en/"});
-S.push({id:"ausawards",n:"Australia Awards Scholarships",o:"Australian Government (DFAT)",c:"Australia",lv:"Master's / PhD",f:["Any field"],fund:"Full",st:"Full tuition, return airfare, establishment allowance (per DFAT intake guides; confirm for your country)",gpa:0,ielts:0,need:0,noExp:0,dev:1,d:0,dt:"2027-04-30",diff:"Highly competitive",u:"https://www.dfat.gov.au/people-to-people/australia-awards",vf:"20 Nov 2026",rate:"Not published in the sources I found",note:"The 2027 intake closed on 30 Apr 2026 (14:00 AEST). The next round usually opens around February, so this date is an estimate. Only citizens of participating countries can apply, through the OASIS portal.",tip:"Check that your country participates and which fields are priority areas. Relevant work experience is usually required."});
-LG.ausawards="English";
-["turkiye","hungaricum","erasmus","mext","ausawards"].forEach(i=>S.find(x=>x.id===i).est=true);
-LG.hungaricum="English / Hungarian";LG.swedish="English";
-S.forEach(s=>{if(s.dt)s.d=Math.round((new Date(s.dt)-T0)/D);if(s.vf&&!(s.id in vr))vr[s.id]=s.vf});
-const $=s=>document.querySelector(s),dl=s=>s.d,days=s=>s.d,dtxt=s=>{const x=new Date(T0.getTime()+s.d*D);return x.toDateString()};
-const esc=t=>String(t).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-const status=s=>s.est?'<span class="tag s">Next call expected '+dtxt(s)+'</span>':s.d<0?'<span class="tag s">Closed</span>':s.d<=7?'<span class="tag s">Closes in '+s.d+' days</span>':'<span class="tag g">Open · '+s.d+' days</span>';
-const card=s=>`<article class="card"><h3><a href="#s/${s.id}">${s.n}</a></h3><div class="mu">${s.o} · ${s.c}</div>
-<div><span class="tag">${s.lv}</span><span class="tag">${s.fund} funding</span>${vr[s.id]?'<span class="tag g">Verified '+vr[s.id]+'</span>':'<span class="tag s">Unverified</span>'}${s.noExp?'<span class="tag v">No-experience friendly</span>':''}<span class="tag">${s.diff}</span>${status(s)}</div>
-<div class="row" style="margin-top:10px"><button data-sv="${s.id}">${tr[s.id]?"Saved ✓":"Save"}</button><button data-cp="${s.id}">${cmp.includes(s.id)?"Remove from compare":"Compare"}</button></div></article>`;
-const sample='<div class="notice"><b>Check before you apply.</b> Entries tagged Verified were researched on 16 Nov 2026 using official pages and guides; others are unverified samples. Selection rates are published figures or unofficial estimates. Dates marked as estimates repeat the previous call. Always confirm on the official website.</div>';
-function match(s){let sc=50,why=[],miss=[],iss=[];
- if(s.lv.includes(pr.lv)){sc+=15;why.push("Degree level matches")}else{sc-=15;iss.push("Offered for "+s.lv+", you chose "+pr.lv)}
- if(s.f[0]==="Any field"||s.f.some(f=>f.toLowerCase().includes((pr.field||"~").toLowerCase()))){sc+=10;why.push("Your field fits")}else miss.push("Field may not be covered: "+s.f.join(", "));
- if(pr.gpa&&s.gpa){if(+pr.gpa>=s.gpa){sc+=10;why.push("GPA meets the typical level")}else{sc-=10;miss.push("Aim for GPA "+s.gpa+"+ (you entered "+pr.gpa+")")}}
- if(s.ielts){if(+pr.ielts>=s.ielts){sc+=8;why.push("English score meets the sample requirement")}else miss.push("Language test: IELTS "+s.ielts+"+ (or equivalent)")}
- if(s.fund==="Full")sc+=4;
- const n=pr.ex.length;if(s.noExp){sc+=6;why.push("Does not depend heavily on extracurriculars")}else if(n<2){sc-=8;miss.push("Stronger when you have leadership, research or similar experience")}
- if(s.d<0){iss.push("Sample deadline has passed – wait for next cycle")}
- return{sc:Math.max(5,Math.min(97,sc)),why,miss,iss}}
-const V={
-home(){return`<section class="hero"><h1>Your Future Shouldn't Have Financial Limits.</h1><p>Search scholarships in one place, see what you're missing, and follow a clear step-by-step path to apply.</p>
-<form class="row" id="hs"><input aria-label="Search scholarships" placeholder="Try Germany, engineering, or fully funded"><button class="p">Search scholarships</button></form>
-<div class="row" style="margin-top:12px">${["Germany","United Kingdom","Japan","South Korea","United States"].map(c=>`<button data-cn="${c}">${c}</button>`).join("")}</div>
-<div class="stats" aria-label="Illustrative statistics"><div><b>${S.length}</b>sample scholarships</div><div><b>${new Set(S.map(s=>s.c)).size}</b>destinations</div><div><b>${S.filter(s=>s.vf).length}</b>verified entries</div></div></section>${sample}
-<h2>Featured</h2><div class="grid">${S.filter(s=>s.d>0).slice(0,3).map(card).join("")}</div>
-<h2 style="margin-top:32px">How it works</h2><div class="grid"><div class="card"><h3>1. Build your profile</h3>Add your degree goal, grades and experience. It stays in your browser.</div><div class="card"><h3>2. Review your matches</h3>See why each one fits, what is missing, and what to improve.</div><div class="card"><h3>3. Track and apply</h3>Follow the guide, tick off documents and watch deadlines.</div></div>
-<h2 style="margin-top:32px">Why ScholarPath</h2><div class="grid"><div class="card"><h3>One place</h3>Stop hopping between dozens of sites.</div><div class="card"><h3>Honest data</h3>Every entry shows its source and verification status.</div><div class="card"><h3>Clear steps</h3>Roadmaps and checklists for every application.</div><div class="card"><h3>Fair to beginners</h3>Filter for scholarships that don't need a long activity list.</div></div>
-<h2 style="margin-top:32px">What students say <span class="tag s">Sample content</span></h2><div class="grid"><div class="card">"I finally understood which documents I was missing."<div class="mu">Sample student, Uzbekistan</div></div><div class="card">"The roadmap told me when to ask for recommendation letters."<div class="mu">Sample student, Kenya</div></div></div>
-<div class="hero" style="margin-top:32px"><h2>Start with your profile</h2><p>See your matches and what to improve. Your data stays on this device.</p><a href="#matches"><button class="p">Build my profile</button></a></div>
-<div class="notice">Accounts: this demo stores data on this device only. The full version uses Supabase Auth for sign-up, login and password recovery (see README).</div>`},
-search(){const r=S.filter(s=>{const q=F.q.toLowerCase();return(!q||(s.n+s.o+s.c+s.f.join()+s.lv+(CT[s.id]||"")).toLowerCase().includes(q))&&(!F.c||s.c===F.c)&&(!F.lv||s.lv.includes(F.lv))&&(!F.fund||s.fund===F.fund)&&(!F.noExp||s.noExp)&&(!F.lang||LG[s.id].includes(F.lang))&&(!F.sp||/stipend|allowance/i.test(s.st))&&(!F.dl||(!s.est&&s.d>=0&&s.d<=+F.dl))});
- const o=(a,v)=>a.map(x=>`<option ${x===v?"selected":""}>${x}</option>`).join("");
- return`<h1>Search</h1>${sample}<div class="lay"><aside class="card" aria-label="Filters"><label for="fq">Name, country, city, field</label><input id="fq" value="${esc(F.q)}">
-<label for="fc">Country</label><select id="fc"><option value="">Any</option>${o([...new Set(S.map(s=>s.c))],F.c)}</select>
-<label for="fl">Degree</label><select id="fl"><option value="">Any</option>${o(["Bachelor's","Master's","PhD"],F.lv)}</select>
-<label for="ff">Funding</label><select id="ff"><option value="">Any</option>${o(["Full","Partial"],F.fund)}</select>
-<label for="fd">Deadline</label><select id="fd"><option value="">Any</option><option value="7" ${F.dl=="7"?"selected":""}>Within 7 days</option><option value="30" ${F.dl=="30"?"selected":""}>Within 30 days</option><option value="90" ${F.dl=="90"?"selected":""}>Within 3 months</option></select>
-<label for="fg">Language of instruction</label><select id="fg"><option value="">Any</option>${["English","German","Korean","Japanese","Chinese","Turkish"].map(x=>`<option ${F.lang===x?"selected":""}>${x}</option>`).join("")}</select><label class="c"><input type="checkbox" id="fs" ${F.sp?"checked":""}>Stipend included</label><label class="c"><input type="checkbox" id="fn" ${F.noExp?"checked":""}>No-experience friendly</label><button id="fr" style="margin-top:10px">Reset filters</button></aside>
-<section><p class="mu" role="status">${r.length} result${r.length==1?"":"s"}</p>${r.length?`<div class="grid">${r.map(card).join("")}</div>`:'<div class="card">No scholarships match. Remove a filter to widen the search.</div>'}</section></div>`},
-detail(id){const s=S.find(x=>x.id===id);if(!s)return"<p>Scholarship not found.</p>";const t=tr[id];
- return`<a href="#search">← Back to search</a><h1>${s.n}</h1><div class="mu">${s.o} · ${s.c}</div>${status(s)}${vr[s.id]?'<span class="tag g">Verified '+vr[s.id]+'</span>':'<span class="tag s">Unverified sample</span>'}<span class="tag">Difficulty: ${s.diff}</span>
-<div class="notice">Difficulty is an informational estimate, not an acceptance probability. Last verified: ${vr[s.id]||"never (sample entry)"}.</div>
-<div class="grid"><div class="card"><h3>Overview</h3>Level: ${s.lv}<br>Fields: ${s.f.join(", ")}<br>Funding: ${s.fund} – ${s.st}<br>Deadline${s.dt?"":" (sample)"}: ${dtxt(s)}${s.note?"<br><i>"+s.note+"</i>":""}<br>Open to international students: ${s.dev?"Yes (developing-country focus)":"Check official page"}</div>
-<div class="card"><h3>Typical requirements</h3>Minimum GPA: ${s.gpa||"not stated"}<br>IELTS: ${s.ielts||"not stated"}<br>Documents: ${DOCS.join(", ")}<br><a href="${s.u}" target="_blank" rel="noopener">Official website</a></div></div>
-<div class="card" style="margin-top:20px"><h3>Selection statistics</h3>${s.rate||"Not yet researched."}${s.tip?"<br><b>To stand out:</b> "+s.tip:""}</div><h2 style="margin-top:24px">How to apply</h2><p><span class="tag v">General guidance</span> Steps below are generic. None are confirmed by the official source yet.</p><ol class="st">${STEPS.map(x=>`<li>${x}</li>`).join("")}</ol>
-<h2 style="margin-top:24px">Your roadmap</h2>${s.d<0?'<p class="mu">Deadline passed. Use these steps for the next cycle.</p>':''}<ul>${[["Check eligibility",8],["Ask recommenders",6],["Draft motivation letter",5],["Get language results",4],["Gather documents",2],["Submit",0]].map(([t,w])=>`<li>${new Date(T0.getTime()+(s.d-w*7)*D).toDateString()} – ${t}</li>`).join("")}</ul><div class="row"><button class="p" data-sv="${s.id}">${t?"In your tracker ✓":"Add to tracker"}</button><button data-cp="${s.id}">${cmp.includes(s.id)?"Remove from compare":"Compare"}</button></div>`},
-matches(){const o=a=>a.map(x=>`<option ${x===pr.lv?"selected":""}>${x}</option>`).join("");
- const r=S.map(s=>({s,m:match(s)})).sort((a,b)=>b.m.sc-a.m.sc);
- return`<h1>My matches</h1><form class="card" id="pf"><div class="grid"><div><label>Nationality</label><input name="nat" value="${esc(pr.nat)}"></div><div><label>GPA (4.0 scale)</label><input name="gpa" type="number" step="0.01" min="0" max="4" value="${pr.gpa}"></div>
-<div><label>Intended degree</label><select name="lv">${o(["Bachelor's","Master's","PhD"])}</select></div><div><label>Intended field</label><input name="field" value="${esc(pr.field)}" placeholder="e.g. Engineering"></div><div><label>IELTS score</label><input name="ielts" type="number" step="0.5" min="0" max="9" value="${pr.ielts}"></div></div>
-<label>Experience</label><div class="row">${EX.map(e=>`<label class="c"><input type="checkbox" name="ex" value="${e}" ${pr.ex.includes(e)?"checked":""}>${e}</label>`).join("")}</div><label>Add your own (comma separated)</label><input name="cx" value="${esc((pr.cx||[]).join(', '))}" placeholder="e.g. Robotics club founder"><button class="p" style="margin-top:12px">Update matches</button></form>
-<div class="notice">Profile fit compares your profile with the requirements we have. Historical selection rates show how competitive each scholarship is. Neither predicts your personal chance, because scholarships do not publish acceptance rates by applicant profile. Meeting the minimum requirements does not lift you above the base rate, and eligibility must be checked on the official page.</div>
-<div class="grid">${r.map(({s,m})=>`<article class="card"><h3><a href="#s/${s.id}">${s.n}</a></h3><div class="row"><b>Profile fit ${m.sc}/100</b></div><div class="bar" role="img" aria-label="Profile fit ${m.sc} out of 100"><i style="width:${m.sc}%"></i></div>
-<p><b>Historical selection rate:</b> ${s.rate||"Not yet researched"}</p>${s.tip?`<p><b>To stand out:</b> ${s.tip}</p>`:""}${m.why.length?`<p><b>Why:</b> ${m.why.join("; ")}.</p>`:""}${m.miss.length?`<p><b>To improve:</b> ${m.miss.join("; ")}.</p>`:""}${m.iss.length?`<p class="tag s" style="display:block;border-radius:8px">Possible issue: ${m.iss.join("; ")}</p>`:""}</article>`).join("")}</div>`},
-tracker(){const ids=Object.keys(tr);if(!ids.length)return`<h1>Tracker</h1><div class="card">Nothing saved yet. <a href="#search">Find a scholarship</a> and choose Save.</div>`;
- return`<h1>Tracker</h1><div class="grid">${ids.map(id=>{const s=S.find(x=>x.id==id),t=tr[id],done=t.docs.length;return`<article class="card"><h3><a href="#s/${id}">${s.n}</a></h3>${status(s)}
-<label>Status</label><select data-st="${id}">${ST.map(x=>`<option ${x===t.st?"selected":""}>${x}</option>`).join("")}</select>
-<label>Documents (${done}/${DOCS.length})</label>${DOCS.map(d=>`<label class="c"><input type="checkbox" data-doc="${id}|${d}" ${t.docs.includes(d)?"checked":""}>${d}</label>`).join("")}
-<label>Document link (Drive, Dropbox)</label><input type="url" data-lk="${id}" value="${esc(t.lk||'')}">${(t.lk||'').startsWith('http')?`<a href="${esc(t.lk)}" target="_blank" rel="noopener">Open link</a>`:''}<label>Notes</label><textarea rows="2" data-nt="${id}">${esc(t.nt)}</textarea><button data-rm="${id}" style="margin-top:8px">Remove</button></article>`}).join("")}</div>
-<h2 style="margin-top:28px">Deadline calendar</h2><ul>${ids.map(i=>S.find(x=>x.id==i)).sort((a,b)=>a.d-b.d).map(s=>`<li>${dtxt(s)} – ${s.n} (${s.d<0?"closed":s.d+" days left"})</li>`).join("")}</ul>`},
-compare(){const l=cmp.map(i=>S.find(x=>x.id==i));if(l.length<2)return`<h1>Compare</h1><div class="card">Pick at least two scholarships with the Compare button (up to four). Selected: ${l.length}.</div>`;
- const rw=[["Country",s=>s.c],["Level",s=>s.lv],["Funding",s=>s.fund+" – "+s.st],["Min GPA",s=>s.gpa||"–"],["IELTS",s=>s.ielts||"–"],["Deadline",dtxt],["Selection rate",s=>s.rate||"Not yet researched"],["Difficulty",s=>s.diff]];
- return`<h1>Compare</h1>${sample}<div class="scroll"><table><tr><th></th>${l.map(s=>`<th>${s.n}</th>`).join("")}</tr>${rw.map(([a,f])=>`<tr><th>${a}</th>${l.map(s=>`<td>${f(s)}</td>`).join("")}</tr>`).join("")}</table></div>`},
-map(){const cs={};S.forEach(s=>(cs[s.c]=cs[s.c]||[]).push(s));return`<h1>Opportunity map</h1>${sample}<p class="mu">Select a country to see its scholarships.</p><div class="grid">${Object.entries(cs).map(([c,l])=>`<button class="card" data-mc="${c}"><h3>${c}</h3>${l.length} scholarship${l.length>1?"s":""}</button>`).join("")}</div>`},
-elig(){const o=S.map(s=>`<option value="${s.id}" ${E&&E.id===s.id?"selected":""}>${s.n}</option>`).join("");let out="";if(E){const s=S.find(x=>x.id===E.id),c=[[s.lv.includes(E.lv),"Degree level: "+s.lv],[s.d>=0&&!s.est,"Application window open"]];if(s.gpa)c.push([E.gpa===""?null:+E.gpa>=s.gpa,"GPA "+s.gpa+"+"]);if(s.ielts)c.push([E.ielts===""?null:+E.ielts>=s.ielts,"IELTS "+s.ielts+"+"]);out=`<div class="card"><h3>${s.n}</h3><ul>${c.map(([k,t])=>`<li>${k===null?"❔ Not provided":k?"✅ Meets":"❌ Does not meet"} – ${t}</li>`).join("")}</ul><p class="mu">Nationality and other rules change each year. Confirm on the <a href="${s.u}" target="_blank" rel="noopener">official site</a>.</p></div>`}
-return`<h1>Eligibility checker</h1><form class="card" id="ef"><label>Scholarship</label><select name="id">${o}</select><label>Degree you want</label><select name="lv"><option>Bachelor's</option><option ${E&&E.lv==="Master's"?"selected":""}>Master's</option><option ${E&&E.lv==="PhD"?"selected":""}>PhD</option></select><label>GPA</label><input name="gpa" type="number" step="0.01" value="${E?E.gpa:""}"><label>IELTS</label><input name="ielts" type="number" step="0.5" value="${E?E.ielts:""}"><button class="p" style="margin-top:12px">Check eligibility</button></form>${out}`},
-docs(){const G=[["Motivation letter","Say why this programme, why you, and what you will do after. One page, specific examples.","Opening: your goal. Middle: two achievements with results. Close: why this programme and your plan."],["Statement of purpose","Academic focus: past work, research interests, fit with the department.","Background, project, skills gained, future goals, fit."],["Personal statement","Tell one real story that shows character and growth.","Moment, challenge, action, lesson."],["CV / academic resume","Two pages at most, newest first, results with numbers.","Education, Research, Projects, Awards, Skills, Languages."],["Recommendation letters","Ask six or more weeks ahead. Share your CV and the deadline.","Email: who you are, which scholarship, deadline, points to mention."],["Study plan","A semester-by-semester plan tied to your goals.","Year 1 courses, Year 2 project, thesis topic, career use."],["Research proposal","Question, method, timeline, and why it matters.","Title, problem, gap, method, timeline, references."],["Scholarship essay","Answer the exact prompt within the word limit.","Hook, answer, evidence, close."]];return`<h1>Document center</h1><div class="grid">${G.map(([t,a,b])=>`<details class="card"><summary><b>${t}</b></summary><p>${a}</p><p><b>Template outline:</b> ${b}</p></details>`).join("")}</div>`},
-admin(){return`<h1>Admin: verification</h1><div class="notice">Local demo. Mark an entry verified only after checking the official source. In the real app, only admin-role users can do this (Supabase row-level security).</div><div class="scroll"><table><tr><th>Scholarship</th><th>Status</th><th>Action</th></tr>${S.map(s=>`<tr><td>${s.n}</td><td>${vr[s.id]?"Verified "+vr[s.id]:"Unverified sample"}${s.d<0?" · expired":""}</td><td><button data-vf="${s.id}">${vr[s.id]?"Unverify":"Mark verified"}</button></td></tr>`).join("")}</table></div>`},
-about(){return`<h1>About ScholarPath</h1><div class="card"><p>Students lose weeks hunting across dozens of sites to learn what a scholarship covers, who may apply, and when it closes. ScholarPath puts discovery, eligibility checks, tracking and document help in one place.</p><p>Our rule: never present a guess as a fact. Every entry shows its source and last-verified date, and sample content is always labelled.</p></div><div class="card"><h3>How it's built</h3><p>Search and filter logic, a rule-based matching engine kept separate from eligibility checks, a tracker with deadline alerts, and an admin verification workflow. The full-stack version uses Next.js, TypeScript, Supabase and the Claude API (see README).</p></div><div class="card"><h3>Next</h3><p>Verified data import, real accounts, AI-written explanations, document uploads and more languages.</p></div>`}};
-const al=()=>{const u=Object.keys(tr).map(i=>S.find(x=>x.id==i)).filter(s=>s.d>=0&&s.d<=14);return u.length?'<div class="notice" role="alert"><b>Deadline alert:</b> '+u.map(s=>s.n+' ('+s.d+' days)').join(', ')+'</div>':''};function route(){const h=location.hash.slice(1)||"home",[v,a]=h.split("/");const k=v==="s"?"detail":V[v]?v:"home";$("#app").innerHTML=al()+V[k](a);document.querySelectorAll("nav a").forEach(x=>{x.dataset.v===(v==="s"?"search":v)?x.setAttribute("aria-current","page"):x.removeAttribute("aria-current")});scrollTo(0,0)}
-const R=()=>{const y=scrollY;route();scrollTo(0,y)};
-document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const d=b.dataset;
- if(d.sv){tr[d.sv]?delete tr[d.sv]:tr[d.sv]={st:"Saved",docs:[],nt:""};sv("tr",tr);R()}
- else if(d.cp){if(cmp.includes(d.cp))cmp=cmp.filter(x=>x!==d.cp);else if(cmp.length<4)cmp.push(d.cp);else alert("You can compare up to four scholarships.");sv("cmp",cmp);R()}
- else if(d.vf){vr[d.vf]?delete vr[d.vf]:vr[d.vf]=new Date().toDateString();sv("vr",vr);R()}else if(d.mc){F={q:"",c:d.mc,lv:"",fund:"",noExp:false,dl:""};location.hash="search"}else if(d.rm){delete tr[d.rm];sv("tr",tr);R()}
- else if(d.cn){F={q:"",c:S.some(s=>s.c===d.cn)?d.cn:"",lv:"",fund:"",noExp:false,dl:""};if(!F.c)F.q=d.cn;location.hash="search"}
- else if(b.id==="fr"){F={q:"",c:"",lv:"",fund:"",noExp:false,dl:""};R()}
- else if(b.id==="th"){const r=document.documentElement,dk=getComputedStyle(r).colorScheme==="dark";r.dataset.theme=dk?"light":"dark"}});
-document.addEventListener("change",e=>{const t=e.target,d=t.dataset;
- if(d.st){tr[d.st].st=t.value;sv("tr",tr)}
- else if(d.doc){const[i,x]=d.doc.split("|"),a=tr[i].docs;t.checked?a.push(x):a.splice(a.indexOf(x),1);sv("tr",tr);R()}
- else if(d.nt){tr[d.nt].nt=t.value;sv("tr",tr)}else if(d.lk){tr[d.lk].lk=t.value;sv("tr",tr);R()}
- else if(t.id&&t.id[0]==="f"&&t.id!=="fr"){F.c=$("#fc").value;F.lv=$("#fl").value;F.fund=$("#ff").value;F.dl=$("#fd").value;F.noExp=$("#fn").checked;F.lang=$("#fg").value;F.sp=$("#fs").checked;R()}});
-document.addEventListener("input",e=>{if(e.target.id==="fq"){F.q=e.target.value;const p=e.target.selectionStart;R();const i=$("#fq");i.focus();i.setSelectionRange(p,p)}});
-document.addEventListener("submit",e=>{e.preventDefault();const f=e.target;
- if(f.id==="hs"){F={q:f.querySelector("input").value,c:"",lv:"",fund:"",noExp:false,dl:""};location.hash="search"}
- if(f.id==="ef"){const d=new FormData(f);E={id:d.get("id"),lv:d.get("lv"),gpa:d.get("gpa"),ielts:d.get("ielts")};R()}if(f.id==="pf"){const d=new FormData(f);pr={nat:d.get("nat"),gpa:d.get("gpa"),lv:d.get("lv"),field:d.get("field"),ielts:d.get("ielts"),ex:d.getAll("ex").concat(d.get("cx").split(",").map(x=>x.trim()).filter(Boolean)),cx:d.get("cx").split(",").map(x=>x.trim()).filter(Boolean)};sv("pr",pr);R()}});
+/* =========================================================
+   ScholarPath — portfolio prototype
+   Vanilla JavaScript | localStorage | no backend required
+
+   IMPORTANT:
+   - Catalogue entries are examples, not verified live calls.
+   - Check every requirement and deadline on the official page.
+   - "Profile alignment" is not an admission probability.
+   - Admin/review controls are local to this browser only.
+   ========================================================= */
+
+"use strict";
+
+const STORAGE = {
+    profile: "scholarpath_profile_v2",
+    tracker: "scholarpath_tracker_v2",
+    compare: "scholarpath_compare_v2",
+    theme: "scholarpath_theme_v2",
+    reviews: "scholarpath_local_reviews_v1"
+};
+
+const EXPERIENCE_OPTIONS = [
+    "Volunteering",
+    "Leadership",
+    "Olympiads",
+    "Research",
+    "Internship",
+    "Programming projects",
+    "Entrepreneurship",
+    "Publications",
+    "Awards"
+];
+
+const TRACKER_STATUSES = [
+    "Interested",
+    "Saved",
+    "Preparing documents",
+    "In progress",
+    "Submitted",
+    "Interview",
+    "Accepted",
+    "Rejected"
+];
+
+const DOCUMENTS = [
+    "Passport / ID",
+    "Academic transcripts",
+    "Motivation letter",
+    "CV",
+    "Recommendation letters",
+    "Language certificate"
+];
+
+const APPLICATION_STEPS = [
+    "Open the official website and read the current call for applications.",
+    "Check nationality, degree level, age, language and subject requirements.",
+    "Check whether a separate university admission application is required.",
+    "Create an account on the official application platform, if required.",
+    "Prepare academic transcripts and identification documents.",
+    "Draft a motivation letter or personal statement for the exact prompt.",
+    "Request recommendation letters well before the deadline.",
+    "Prepare any required language certificate or test results.",
+    "Review every field and attachment before submitting.",
+    "Save confirmation details and monitor the official application portal."
+];
+
+/*
+ * This is a demonstration catalogue.
+ * Programme names and official homepages are included as starting points.
+ * Eligibility, funding details, deadlines and country-specific rules must
+ * be checked on the relevant official page before publication as verified.
+ */
+const SCHOLARSHIPS = [
+    {
+        id: "chevening",
+        name: "Chevening Scholarships",
+        provider: "UK Government",
+        country: "United Kingdom",
+        levels: ["Master's"],
+        fields: ["Any field"],
+        funding: "Full",
+        experienceFriendly: false,
+        language: "English",
+        summary: "A UK government scholarship programme for eligible one-year master's study. Check the current country-specific call and work-experience rules.",
+        officialUrl: "https://www.chevening.org/",
+        sourceNote: "Country-specific eligibility and application windows apply."
+    },
+    {
+        id: "daad",
+        name: "DAAD Scholarships",
+        provider: "German Academic Exchange Service",
+        country: "Germany",
+        levels: ["Master's", "PhD"],
+        fields: ["Various fields"],
+        funding: "Varies",
+        experienceFriendly: false,
+        language: "English / German",
+        summary: "DAAD offers multiple scholarship schemes. Requirements, funding and deadlines differ by programme and applicant country.",
+        officialUrl: "https://www.daad.de/en/studying-in-germany/scholarships/",
+        sourceNote: "Search the official DAAD scholarship database for the exact programme."
+    },
+    {
+        id: "fulbright",
+        name: "Fulbright Foreign Student Program",
+        provider: "U.S. Government",
+        country: "United States",
+        levels: ["Master's", "PhD"],
+        fields: ["Various fields"],
+        funding: "Varies",
+        experienceFriendly: false,
+        language: "English",
+        summary: "A programme supporting eligible international graduate students. Availability and application rules depend on the applicant's home country.",
+        officialUrl: "https://foreign.fulbrightonline.org/",
+        sourceNote: "Check the relevant U.S. Embassy or Fulbright Commission in your country."
+    },
+    {
+        id: "gks",
+        name: "Global Korea Scholarship (GKS)",
+        provider: "Government of the Republic of Korea",
+        country: "South Korea",
+        levels: ["Bachelor's", "Master's", "PhD"],
+        fields: ["Various fields"],
+        funding: "Full",
+        experienceFriendly: true,
+        language: "Korean / English",
+        summary: "A Korean government scholarship programme with undergraduate and graduate tracks. The annual guidelines explain participating universities and eligibility.",
+        officialUrl: "https://www.studyinkorea.go.kr/",
+        sourceNote: "Embassy-track and university-track procedures may differ."
+    },
+    {
+        id: "mext",
+        name: "MEXT Scholarship",
+        provider: "Government of Japan",
+        country: "Japan",
+        levels: ["Bachelor's", "Master's", "PhD"],
+        fields: ["Various fields"],
+        funding: "Full",
+        experienceFriendly: true,
+        language: "Japanese / English",
+        summary: "Japanese government scholarships offered through different categories and application routes.",
+        officialUrl: "https://www.studyinjapan.go.jp/en/",
+        sourceNote: "Check the category, embassy instructions and current recruitment schedule."
+    },
+    {
+        id: "turkiye",
+        name: "Türkiye Scholarships",
+        provider: "Government of Türkiye",
+        country: "Türkiye",
+        levels: ["Bachelor's", "Master's", "PhD"],
+        fields: ["Various fields"],
+        funding: "Full",
+        experienceFriendly: true,
+        language: "Turkish / English",
+        summary: "A government-funded scholarship programme for international students. Application requirements depend on degree level and the annual call.",
+        officialUrl: "https://www.turkiyeburslari.gov.tr/",
+        sourceNote: "Confirm age, academic achievement and programme-specific conditions in the current call."
+    },
+    {
+        id: "csc",
+        name: "Chinese Government Scholarship",
+        provider: "China Scholarship Council",
+        country: "China",
+        levels: ["Bachelor's", "Master's", "PhD"],
+        fields: ["Various fields"],
+        funding: "Varies",
+        experienceFriendly: false,
+        language: "Chinese / English",
+        summary: "A group of scholarship routes for study in China. Application channels and available programmes vary by university and country.",
+        officialUrl: "https://www.campuschina.org/",
+        sourceNote: "Confirm the scholarship category and language of instruction with the host university."
+    },
+    {
+        id: "erasmus",
+        name: "Erasmus Mundus Joint Masters",
+        provider: "European Union",
+        country: "Multiple European countries",
+        levels: ["Master's"],
+        fields: ["Various fields"],
+        funding: "Varies",
+        experienceFriendly: false,
+        language: "Usually English; varies",
+        summary: "International joint master's programmes delivered by consortia of higher education institutions. Scholarship availability and deadlines are programme-specific.",
+        officialUrl: "https://erasmus-plus.ec.europa.eu/opportunities/opportunities-for-individuals/students/erasmus-mundus-joint-masters",
+        sourceNote: "Search the official catalogue and check each consortium's application page."
+    },
+    {
+        id: "hungaricum",
+        name: "Stipendium Hungaricum",
+        provider: "Government of Hungary",
+        country: "Hungary",
+        levels: ["Bachelor's", "Master's", "PhD"],
+        fields: ["Various fields"],
+        funding: "Full",
+        experienceFriendly: true,
+        language: "English / Hungarian",
+        summary: "A Hungarian government scholarship scheme with participating study programmes and sending-partner procedures.",
+        officialUrl: "https://stipendiumhungaricum.hu/",
+        sourceNote: "The sending partner may set additional steps or an earlier deadline."
+    },
+    {
+        id: "swedish",
+        name: "Swedish Institute Scholarships",
+        provider: "Swedish Institute",
+        country: "Sweden",
+        levels: ["Master's"],
+        fields: ["Various fields"],
+        funding: "Full",
+        experienceFriendly: false,
+        language: "English",
+        summary: "Scholarships for eligible master's applicants from selected countries. Country eligibility and professional/leadership criteria must be checked.",
+        officialUrl: "https://si.se/en/apply/scholarships/",
+        sourceNote: "Check the current eligible-country list and application sequence."
+    },
+    {
+        id: "australia-awards",
+        name: "Australia Awards Scholarships",
+        provider: "Australian Government (DFAT)",
+        country: "Australia",
+        levels: ["Master's"],
+        fields: ["Various fields"],
+        funding: "Full",
+        experienceFriendly: false,
+        language: "English",
+        summary: "Australian government awards for eligible partner countries and priority fields. Country profiles define the applicable conditions.",
+        officialUrl: "https://www.dfat.gov.au/people-to-people/australia-awards",
+        sourceNote: "Check whether your country participates and review its country-specific profile."
+    }
+];
+
+/* -------------------- Safe storage -------------------- */
+
+function readStorage(key, fallback) {
+    try {
+        const value = localStorage.getItem(key);
+        return value === null ? fallback : JSON.parse(value);
+    } catch (error) {
+        console.warn("ScholarPath could not read local data:", key, error);
+        return fallback;
+    }
+}
+
+function writeStorage(key, value) {
+    try {
+        localStorage.setItem(key, JSON.stringify(value));
+        return true;
+    } catch (error) {
+        console.warn("ScholarPath could not save local data:", key, error);
+        showToast("Your browser could not save this change. Check storage settings.");
+        return false;
+    }
+}
+
+function migrateLegacyData() {
+    const oldProfile = readStorage("pr", null);
+    const oldTracker = readStorage("tr", null);
+    const oldCompare = readStorage("cmp", null);
+
+    if (!localStorage.getItem(STORAGE.profile) && oldProfile) {
+        writeStorage(STORAGE.profile, {
+            nationality: oldProfile.nat || "",
+            gpa: oldProfile.gpa || "",
+            degree: oldProfile.lv || "Bachelor's",
+            field: oldProfile.field || "",
+            ielts: oldProfile.ielts || "",
+            experience: Array.isArray(oldProfile.ex) ? oldProfile.ex : []
+        });
+    }
+
+    if (!localStorage.getItem(STORAGE.tracker) && oldTracker && typeof oldTracker === "object") {
+        const migrated = {};
+        Object.entries(oldTracker).forEach(([id, item]) => {
+            if (!SCHOLARSHIPS.some(s => s.id === id)) return;
+            migrated[id] = {
+                status: item?.st || "Saved",
+                documents: Array.isArray(item?.docs) ? item.docs : [],
+                notes: item?.nt || "",
+                link: item?.lk || ""
+            };
+        });
+        writeStorage(STORAGE.tracker, migrated);
+    }
+
+    if (!localStorage.getItem(STORAGE.compare) && Array.isArray(oldCompare)) {
+        writeStorage(STORAGE.compare, oldCompare.filter(id => SCHOLARSHIPS.some(s => s.id === id)).slice(0, 4));
+    }
+}
+
+migrateLegacyData();
+
+let profile = readStorage(STORAGE.profile, {
+    nationality: "",
+    gpa: "",
+    degree: "Bachelor's",
+    field: "",
+    ielts: "",
+    experience: []
+});
+
+if (!profile || typeof profile !== "object" || Array.isArray(profile)) {
+    profile = { nationality: "", gpa: "", degree: "Bachelor's", field: "", ielts: "", experience: [] };
+}
+if (!Array.isArray(profile.experience)) profile.experience = [];
+
+let tracker = readStorage(STORAGE.tracker, {});
+if (!tracker || typeof tracker !== "object" || Array.isArray(tracker)) tracker = {};
+
+let compareList = readStorage(STORAGE.compare, []);
+if (!Array.isArray(compareList)) compareList = [];
+compareList = compareList.filter(id => SCHOLARSHIPS.some(item => item.id === id)).slice(0, 4);
+
+let localReviews = readStorage(STORAGE.reviews, {});
+if (!localReviews || typeof localReviews !== "object" || Array.isArray(localReviews)) localReviews = {};
+
+let eligibilityResult = null;
+
+let filters = {
+    query: "",
+    country: "",
+    degree: "",
+    funding: "",
+    experienceFriendly: false,
+    language: "",
+    deadline: ""
+};
+
+let toastTimer = null;
+
+/* -------------------- Helpers -------------------- */
+
+const $ = selector => document.querySelector(selector);
+
+function escapeHTML(value) {
+    return String(value ?? "").replace(/[&<>"']/g, character => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;"
+    })[character]);
+}
+
+function safeExternalURL(value) {
+    try {
+        const url = new URL(String(value));
+        return ["https:", "http:"].includes(url.protocol) ? url.href : "";
+    } catch {
+        return "";
+    }
+}
+
+function getScholarship(id) {
+    return SCHOLARSHIPS.find(item => item.id === id);
+}
+
+function ensureTrackerEntry(id) {
+    if (!tracker[id]) {
+        tracker[id] = {
+            status: "Saved",
+            documents: [],
+            notes: "",
+            link: ""
+        };
+    }
+
+    if (!Array.isArray(tracker[id].documents)) tracker[id].documents = [];
+    if (!TRACKER_STATUSES.includes(tracker[id].status)) tracker[id].status = "Saved";
+    if (typeof tracker[id].notes !== "string") tracker[id].notes = "";
+    if (typeof tracker[id].link !== "string") tracker[id].link = "";
+
+    return tracker[id];
+}
+
+function showToast(message) {
+    let toast = $("#sp-toast");
+
+    if (!toast) {
+        toast = document.createElement("div");
+        toast.id = "sp-toast";
+        toast.setAttribute("role", "status");
+        toast.setAttribute("aria-live", "polite");
+        toast.style.cssText = [
+            "position:fixed",
+            "bottom:20px",
+            "left:50%",
+            "transform:translateX(-50%)",
+            "z-index:1000",
+            "max-width:calc(100% - 32px)",
+            "padding:11px 16px",
+            "border-radius:10px",
+            "background:var(--nv)",
+            "color:white",
+            "box-shadow:0 8px 24px rgba(0,0,0,.18)",
+            "font-size:14px"
+        ].join(";");
+        document.body.appendChild(toast);
+    }
+
+    toast.textContent = message;
+    toast.hidden = false;
+
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => {
+        toast.hidden = true;
+    }, 2800);
+}
+
+function officialLink(item, label = "Official website") {
+    const url = safeExternalURL(item.officialUrl);
+    if (!url) return '<span class="mu">Official link unavailable</span>';
+
+    return `<a href="${escapeHTML(url)}" target="_blank" rel="noopener noreferrer">${escapeHTML(label)} ↗</a>`;
+}
+
+function isSaved(id) {
+    return Object.prototype.hasOwnProperty.call(tracker, id);
+}
+
+function isCompared(id) {
+    return compareList.includes(id);
+}
+
+function saveTracker() {
+    writeStorage(STORAGE.tracker, tracker);
+}
+
+function saveCompare() {
+    writeStorage(STORAGE.compare, compareList);
+}
+
+/* -------------------- Theme -------------------- */
+
+function applyTheme(theme) {
+    const root = document.documentElement;
+
+    if (theme === "light" || theme === "dark") {
+        root.dataset.theme = theme;
+    } else {
+        delete root.dataset.theme;
+    }
+
+    const button = $("#th");
+    if (button) {
+        const activeTheme = theme || (
+            window.matchMedia &&
+            window.matchMedia("(prefers-color-scheme: dark)").matches
+                ? "dark"
+                : "light"
+        );
+
+        button.textContent = activeTheme === "dark" ? "Light mode" : "Dark mode";
+        button.setAttribute("aria-pressed", String(activeTheme === "dark"));
+    }
+}
+
+function toggleTheme() {
+    const current = document.documentElement.dataset.theme ||
+        (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+
+    const next = current === "dark" ? "light" : "dark";
+    writeStorage(STORAGE.theme, next);
+    applyTheme(next);
+}
+
+/* -------------------- Scholarship labels -------------------- */
+
+function statusTags(item) {
+    const tags = [
+        `<span class="tag">${escapeHTML(item.levels.join(" / "))}</span>`,
+        `<span class="tag">${escapeHTML(item.funding)} funding</span>`,
+        `<span class="tag s">Demo entry · verify details</span>`
+    ];
+
+    if (item.experienceFriendly) {
+        tags.push('<span class="tag v">No extensive experience indicated</span>');
+    }
+
+    return tags.join("");
+}
+
+function scholarshipCard(item) {
+    return `
+        <article class="card">
+            <h3><a href="#s/${encodeURIComponent(item.id)}">${escapeHTML(item.name)}</a></h3>
+            <p class="mu">${escapeHTML(item.provider)} · ${escapeHTML(item.country)}</p>
+            <div>${statusTags(item)}</div>
+            <p>${escapeHTML(item.summary)}</p>
+            <p class="mu"><b>Deadline:</b> Not verified in this demonstration catalogue.</p>
+            <div class="row" style="margin-top:12px">
+                <button type="button" data-save="${escapeHTML(item.id)}">
+                    ${isSaved(item.id) ? "Saved ✓" : "Save"}
+                </button>
+                <button type="button" data-compare="${escapeHTML(item.id)}">
+                    ${isCompared(item.id) ? "Remove comparison" : "Compare"}
+                </button>
+            </div>
+            <p style="margin:12px 0 0">${officialLink(item)}</p>
+        </article>
+    `;
+}
+
+function demoNotice() {
+    return `
+        <div class="notice" role="note">
+            <b>Demonstration catalogue:</b>
+            These programme names and official links are starting points for research.
+            Current deadlines, eligibility rules, funding amounts, language requirements
+            and available degree programmes have not been verified by ScholarPath.
+            Always use the official provider's current call for applications.
+        </div>
+    `;
+}
+
+/* -------------------- Profile matching -------------------- */
+
+/*
+ * This is deliberately a qualitative profile-alignment guide, not a score.
+ * Programme-specific eligibility cannot be inferred from this limited data.
+ */
+function assessProfile(item) {
+    const strengths = [];
+    const checks = [];
+
+    if (item.levels.includes(profile.degree)) {
+        strengths.push("The listed degree level includes your intended level.");
+    } else {
+        checks.push("The listed degree levels do not include your selected level.");
+    }
+
+    if (item.fields.includes("Any field") || item.fields.includes("Various fields")) {
+        checks.push("Subject availability must be checked in the current programme list.");
+    } else if (profile.field) {
+        checks.push("Check whether your exact subject is eligible.");
+    } else {
+        checks.push("Add your intended subject and check the programme catalogue.");
+    }
+
+    if (profile.nationality) {
+        checks.push("Confirm that applicants with your nationality are eligible.");
+    } else {
+        checks.push("Add your nationality and check the country-specific rules.");
+    }
+
+    if (profile.gpa !== "") {
+        checks.push("Compare your GPA with the current official academic requirements.");
+    } else {
+        checks.push("Add your GPA and compare it with the official requirements.");
+    }
+
+    if (profile.ielts !== "") {
+        checks.push("Compare your language results with the programme's accepted tests and scores.");
+    } else {
+        checks.push("Check whether an English or other language certificate is required.");
+    }
+
+    if (item.experienceFriendly) {
+        strengths.push("The programme may be worth exploring if you have limited work experience; verify its current criteria.");
+    } else {
+        checks.push("Check whether professional experience, leadership or other activities are required.");
+    }
+
+    return { strengths, checks };
+}
+
+/* -------------------- Pages -------------------- */
+
+const PAGES = {
+    home() {
+        const destinations = new Set(SCHOLARSHIPS.map(item => item.country)).size;
+
+        return `
+            <section class="hero">
+                <span class="tag v">A student-built discovery project</span>
+                <h1>Find opportunities. Plan your next step.</h1>
+                <p>
+                    Explore international scholarship programmes, review their official
+                    information and organise your application preparation in one place.
+                </p>
+
+                <form class="row" id="home-search">
+                    <input
+                        name="query"
+                        aria-label="Search scholarships"
+                        placeholder="Try Germany, engineering or a scholarship name">
+                    <button class="p" type="submit">Explore scholarships</button>
+                </form>
+
+                <div class="row" style="margin-top:14px">
+                    ${["Germany", "United Kingdom", "Japan", "South Korea", "United States"].map(country =>
+                        `<button type="button" data-country-shortcut="${escapeHTML(country)}">${escapeHTML(country)}</button>`
+                    ).join("")}
+                </div>
+
+                <div class="stats" aria-label="Catalogue overview">
+                    <div><b>${SCHOLARSHIPS.length}</b>demonstration entries</div>
+                    <div><b>${destinations}</b>destinations / regions</div>
+                    <div><b>0</b>currently verified deadlines</div>
+                </div>
+            </section>
+
+            ${demoNotice()}
+
+            <h2>Explore programmes</h2>
+            <div class="grid">
+                ${SCHOLARSHIPS.slice(0, 3).map(scholarshipCard).join("")}
+            </div>
+
+            <h2>How ScholarPath works</h2>
+            <div class="grid">
+                <article class="card">
+                    <h3>1. Build your profile</h3>
+                    <p>Add your intended degree, subject, academic information and experience.</p>
+                </article>
+                <article class="card">
+                    <h3>2. Explore potential matches</h3>
+                    <p>Review degree-level alignment and identify requirements you still need to check.</p>
+                </article>
+                <article class="card">
+                    <h3>3. Organise your applications</h3>
+                    <p>Save opportunities, track preparation tasks and keep document checklists.</p>
+                </article>
+            </div>
+
+            <h2>Why ScholarPath?</h2>
+            <div class="grid">
+                <article class="card"><h3>Centralised discovery</h3><p>Find official programme pages from one catalogue.</p></article>
+                <article class="card"><h3>Transparent information</h3><p>Unverified information is labelled rather than presented as confirmed fact.</p></article>
+                <article class="card"><h3>Application organisation</h3><p>Keep track of saved opportunities, documents and notes in your browser.</p></article>
+                <article class="card"><h3>Student-focused design</h3><p>Use a clear interface to plan the next steps in your research.</p></article>
+            </div>
+
+            <section class="hero" style="margin-top:30px">
+                <h2>Start with your applicant profile</h2>
+                <p>Build a profile to see which programme details you should investigate first.</p>
+                <p><a href="#matches">Build my profile →</a></p>
+            </section>
+        `;
+    },
+
+    search() {
+        const query = filters.query.trim().toLowerCase();
+
+        const results = SCHOLARSHIPS.filter(item => {
+            const searchable = [
+                item.name,
+                item.provider,
+                item.country,
+                item.levels.join(" "),
+                item.fields.join(" "),
+                item.summary
+            ].join(" ").toLowerCase();
+
+            const matchesQuery = !query || searchable.includes(query);
+            const matchesCountry = !filters.country || item.country === filters.country;
+            const matchesDegree = !filters.degree || item.levels.includes(filters.degree);
+            const matchesFunding = !filters.funding || item.funding === filters.funding;
+            const matchesExperience = !filters.experienceFriendly || item.experienceFriendly;
+            const matchesLanguage = !filters.language || item.language.toLowerCase().includes(filters.language.toLowerCase());
+
+            // No current deadlines are verified in this demonstration dataset.
+            const matchesDeadline = !filters.deadline;
+
+            return matchesQuery && matchesCountry && matchesDegree &&
+                matchesFunding && matchesExperience && matchesLanguage && matchesDeadline;
+        });
+
+        const countries = [...new Set(SCHOLARSHIPS.map(item => item.country))].sort();
+
+        return `
+            <h1>Search scholarships</h1>
+            ${demoNotice()}
+
+            <div class="lay">
+                <aside class="card" aria-label="Scholarship filters">
+                    <label for="filter-query">Name, provider or keyword</label>
+                    <input id="filter-query" value="${escapeHTML(filters.query)}" placeholder="Search catalogue">
+
+                    <label for="filter-country">Destination</label>
+                    <select id="filter-country">
+                        <option value="">Any destination</option>
+                        ${countries.map(value => `<option value="${escapeHTML(value)}" ${filters.country === value ? "selected" : ""}>${escapeHTML(value)}</option>`).join("")}
+                    </select>
+
+                    <label for="filter-degree">Degree level</label>
+                    <select id="filter-degree">
+                        <option value="">Any degree</option>
+                        ${["Bachelor's", "Master's", "PhD"].map(value => `<option ${filters.degree === value ? "selected" : ""}>${value}</option>`).join("")}
+                    </select>
+
+                    <label for="filter-funding">Funding category</label>
+                    <select id="filter-funding">
+                        <option value="">Any funding</option>
+                        ${["Full", "Partial", "Varies"].map(value => `<option ${filters.funding === value ? "selected" : ""}>${value}</option>`).join("")}
+                    </select>
+
+                    <label for="filter-language">Language</label>
+                    <select id="filter-language">
+                        <option value="">Any language</option>
+                        ${["English", "German", "Korean", "Japanese", "Chinese", "Turkish"].map(value => `<option ${filters.language === value ? "selected" : ""}>${value}</option>`).join("")}
+                    </select>
+
+                    <label class="c">
+                        <input type="checkbox" id="filter-experience" ${filters.experienceFriendly ? "checked" : ""}>
+                        Programmes to explore if I have limited experience
+                    </label>
+
+                    <label for="filter-deadline">Deadline</label>
+                    <select id="filter-deadline" disabled>
+                        <option value="">No verified deadlines available</option>
+                    </select>
+
+                    <button type="button" id="reset-filters" style="margin-top:14px">Reset filters</button>
+                </aside>
+
+                <section>
+                    <p class="mu" role="status">${results.length} programme${results.length === 1 ? "" : "s"} found</p>
+                    ${results.length
+                        ? `<div class="grid">${results.map(scholarshipCard).join("")}</div>`
+                        : `<div class="card">No entries match these filters. Try removing one or more filters.</div>`
+                    }
+                    <p class="mu" style="margin-top:16px;font-size:.85rem">
+                        Deadline filtering will become available after current calls have been independently verified.
+                    </p>
+                </section>
+            </div>
+        `;
+    },
+
+    detail(id) {
+        const item = getScholarship(id);
+        if (!item) {
+            return `<h1>Programme not found</h1><p><a href="#search">Return to search</a></p>`;
+        }
+
+        return `
+            <p><a href="#search">← Back to search</a></p>
+            <h1>${escapeHTML(item.name)}</h1>
+            <p class="mu">${escapeHTML(item.provider)} · ${escapeHTML(item.country)}</p>
+            <div>${statusTags(item)}</div>
+
+            ${demoNotice()}
+
+            <div class="grid">
+                <article class="card">
+                    <h3>Programme overview</h3>
+                    <p><b>Degree levels:</b> ${escapeHTML(item.levels.join(", "))}</p>
+                    <p><b>Fields:</b> ${escapeHTML(item.fields.join(", "))}</p>
+                    <p><b>Funding category:</b> ${escapeHTML(item.funding)}</p>
+                    <p><b>Language information:</b> ${escapeHTML(item.language)}</p>
+                    <p><b>Current deadline:</b> Not verified. Check the current official call.</p>
+                </article>
+
+                <article class="card">
+                    <h3>Official information</h3>
+                    <p>${escapeHTML(item.summary)}</p>
+                    <p>${officialLink(item, "Visit official programme website")}</p>
+                    <p class="mu">${escapeHTML(item.sourceNote)}</p>
+                </article>
+            </div>
+
+            <article class="card" style="margin-top:20px">
+                <h3>Eligibility: what to verify</h3>
+                <ul>
+                    <li>Whether your nationality is eligible.</li>
+                    <li>Whether your intended degree level and subject are available.</li>
+                    <li>Academic grade, age and language requirements.</li>
+                    <li>Work experience, leadership or other additional criteria.</li>
+                    <li>Whether a university admission application is also required.</li>
+                    <li>The current application opening date and deadline.</li>
+                </ul>
+            </article>
+
+            <h2>General application preparation</h2>
+            <p class="mu">These are general planning steps, not confirmed instructions for this particular programme.</p>
+            <ol class="st">${APPLICATION_STEPS.map(step => `<li>${escapeHTML(step)}</li>`).join("")}</ol>
+
+            <div class="row">
+                <button type="button" class="p" data-save="${escapeHTML(item.id)}">
+                    ${isSaved(item.id) ? "Saved in tracker ✓" : "Add to tracker"}
+                </button>
+                <button type="button" data-compare="${escapeHTML(item.id)}">
+                    ${isCompared(item.id) ? "Remove comparison" : "Compare"}
+                </button>
+            </div>
+        `;
+    },
+
+    matches() {
+        const sorted = SCHOLARSHIPS.map(item => ({
+            item,
+            assessment: assessProfile(item)
+        })).sort((a, b) => {
+            const aDegree = a.assessment.strengths.some(x => x.includes("degree level")) ? 1 : 0;
+            const bDegree = b.assessment.strengths.some(x => x.includes("degree level")) ? 1 : 0;
+            return bDegree - aDegree || a.item.name.localeCompare(b.item.name);
+        });
+
+        return `
+            <h1>My profile & programme alignment</h1>
+            <form class="card" id="profile-form">
+                <div class="grid">
+                    <div>
+                        <label for="profile-nationality">Nationality</label>
+                        <input id="profile-nationality" name="nationality" value="${escapeHTML(profile.nationality)}" placeholder="e.g. Uzbekistan">
+                    </div>
+                    <div>
+                        <label for="profile-gpa">GPA (if applicable)</label>
+                        <input id="profile-gpa" name="gpa" type="number" min="0" max="4" step="0.01" value="${escapeHTML(profile.gpa)}" placeholder="e.g. 3.6">
+                    </div>
+                    <div>
+                        <label for="profile-degree">Intended degree</label>
+                        <select id="profile-degree" name="degree">
+                            ${["Bachelor's", "Master's", "PhD"].map(value => `<option ${profile.degree === value ? "selected" : ""}>${value}</option>`).join("")}
+                        </select>
+                    </div>
+                    <div>
+                        <label for="profile-field">Intended subject</label>
+                        <input id="profile-field" name="field" value="${escapeHTML(profile.field)}" placeholder="e.g. Computer Science">
+                    </div>
+                    <div>
+                        <label for="profile-ielts">IELTS score (if applicable)</label>
+                        <input id="profile-ielts" name="ielts" type="number" min="0" max="9" step="0.5" value="${escapeHTML(profile.ielts)}" placeholder="e.g. 6.5">
+                    </div>
+                </div>
+
+                <label>Experience and activities</label>
+                <div class="row">
+                    ${EXPERIENCE_OPTIONS.map(value => `
+                        <label class="c">
+                            <input type="checkbox" name="experience" value="${escapeHTML(value)}" ${profile.experience.includes(value) ? "checked" : ""}>
+                            ${escapeHTML(value)}
+                        </label>
+                    `).join("")}
+                </div>
+
+                <button class="p" type="submit" style="margin-top:14px">Save profile and review</button>
+            </form>
+
+            <div class="notice">
+                <b>Important:</b> These results are a research checklist, not an eligibility decision,
+                acceptance prediction or scholarship probability. Programme-specific criteria must be
+                checked on the official provider website.
+            </div>
+
+            <h2>Programmes to investigate</h2>
+            <div class="grid">
+                ${sorted.map(({ item, assessment }) => `
+                    <article class="card">
+                        <h3><a href="#s/${encodeURIComponent(item.id)}">${escapeHTML(item.name)}</a></h3>
+                        <p class="mu">${escapeHTML(item.country)} · ${escapeHTML(item.levels.join(" / "))}</p>
+                        ${assessment.strengths.length ? `
+                            <p><b>Potential alignment</b></p>
+                            <ul>${assessment.strengths.map(text => `<li>${escapeHTML(text)}</li>`).join("")}</ul>
+                        ` : ""}
+                        <p><b>Checks still needed</b></p>
+                        <ul>${assessment.checks.map(text => `<li>${escapeHTML(text)}</li>`).join("")}</ul>
+                        <p>${officialLink(item)}</p>
+                    </article>
+                `).join("")}
+            </div>
+        `;
+    },
+
+    tracker() {
+        const ids = Object.keys(tracker).filter(id => getScholarship(id));
+
+        if (!ids.length) {
+            return `
+                <h1>Application tracker</h1>
+                <div class="card">
+                    <p>You have not saved any programmes yet.</p>
+                    <a href="#search">Explore the scholarship catalogue</a> and select Save to start your tracker.
+                </div>
+            `;
+        }
+
+        return `
+            <h1>Application tracker</h1>
+            <p class="mu">Your tracker is saved in this browser only. It is not synchronised across devices.</p>
+
+            <div class="grid">
+                ${ids.map(id => {
+                    const item = getScholarship(id);
+                    const entry = ensureTrackerEntry(id);
+                    const completed = entry.documents.length;
+
+                    return `
+                        <article class="card">
+                            <h3><a href="#s/${encodeURIComponent(id)}">${escapeHTML(item.name)}</a></h3>
+                            <p class="mu">${escapeHTML(item.country)}</p>
+                            <p class="tag s">Deadline not verified</p>
+
+                            <label for="status-${escapeHTML(id)}">Application status</label>
+                            <select id="status-${escapeHTML(id)}" data-status="${escapeHTML(id)}">
+                                ${TRACKER_STATUSES.map(value => `<option ${entry.status === value ? "selected" : ""}>${escapeHTML(value)}</option>`).join("")}
+                            </select>
+
+                            <label>Document checklist (${completed}/${DOCUMENTS.length})</label>
+                            ${DOCUMENTS.map((document, index) => `
+                                <label class="c">
+                                    <input type="checkbox"
+                                        data-document="${escapeHTML(id)}"
+                                        data-document-index="${index}"
+                                        ${entry.documents.includes(document) ? "checked" : ""}>
+                                    ${escapeHTML(document)}
+                                </label>
+                            `).join("")}
+
+                            <div class="bar" role="img" aria-label="${completed} of ${DOCUMENTS.length} documents checked">
+                                <i style="width:${Math.round(completed / DOCUMENTS.length * 100)}%"></i>
+                            </div>
+
+                            <label for="link-${escapeHTML(id)}">Your document folder link (optional)</label>
+                            <input id="link-${escapeHTML(id)}" type="url" data-link="${escapeHTML(id)}"
+                                value="${escapeHTML(entry.link)}" placeholder="https://...">
+
+                            ${safeExternalURL(entry.link)
+                                ? `<p><a href="${escapeHTML(safeExternalURL(entry.link))}" target="_blank" rel="noopener noreferrer">Open saved folder ↗</a></p>`
+                                : ""
+                            }
+
+                            <label for="notes-${escapeHTML(id)}">Private notes on this device</label>
+                            <textarea id="notes-${escapeHTML(id)}" rows="3" data-notes="${escapeHTML(id)}">${escapeHTML(entry.notes)}</textarea>
+
+                            <div class="row" style="margin-top:10px">
+                                <button type="button" data-remove="${escapeHTML(id)}">Remove from tracker</button>
+                            </div>
+                        </article>
+                    `;
+                }).join("")}
+            </div>
+        `;
+    },
+
+    compare() {
+        const items = compareList.map(getScholarship).filter(Boolean);
+
+        if (items.length < 2) {
+            return `
+                <h1>Compare programmes</h1>
+                <div class="card">
+                    <p>Select at least two programmes using the Compare button.</p>
+                    <p>Selected: ${items.length} of 4 maximum.</p>
+                    <a href="#search">Browse programmes</a>
+                </div>
+            `;
+        }
+
+        const rows = [
+            ["Provider", item => item.provider],
+            ["Destination", item => item.country],
+            ["Degree levels", item => item.levels.join(", ")],
+            ["Fields", item => item.fields.join(", ")],
+            ["Funding category", item => item.funding],
+            ["Language information", item => item.language],
+            ["Current deadline", () => "Not verified"],
+            ["Eligibility information", () => "Must be checked on the official call"]
+        ];
+
+        return `
+            <h1>Compare programmes</h1>
+            ${demoNotice()}
+            <p class="mu">Compare the catalogue categories, then open official pages to confirm the details.</p>
+            <div class="scroll">
+                <table>
+                    <thead>
+                        <tr><th scope="col">Category</th>${items.map(item => `<th scope="col">${escapeHTML(item.name)}</th>`).join("")}</tr>
+                    </thead>
+                    <tbody>
+                        ${rows.map(([label, getter]) => `
+                            <tr>
+                                <th scope="row">${escapeHTML(label)}</th>
+                                ${items.map(item => `<td>${escapeHTML(getter(item))}</td>`).join("")}
+                            </tr>
+                        `).join("")}
+                        <tr>
+                            <th scope="row">Official source</th>
+                            ${items.map(item => `<td>${officialLink(item, "Open source ↗")}</td>`).join("")}
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            <p style="margin-top:14px"><button type="button" id="clear-comparison">Clear comparison</button></p>
+        `;
+    },
+
+    map() {
+        const grouped = {};
+
+        SCHOLARSHIPS.forEach(item => {
+            if (!grouped[item.country]) grouped[item.country] = [];
+            grouped[item.country].push(item);
+        });
+
+        return `
+            <h1>Browse by destination</h1>
+            <p class="mu">This page groups catalogue entries by destination; it is not a geographic map.</p>
+            ${demoNotice()}
+            <div class="grid">
+                ${Object.entries(grouped).sort(([a], [b]) => a.localeCompare(b)).map(([country, items]) => `
+                    <article class="card">
+                        <h3>${escapeHTML(country)}</h3>
+                        <p class="mu">${items.length} catalogue entr${items.length === 1 ? "y" : "ies"}</p>
+                        <ul>${items.map(item => `<li><a href="#s/${encodeURIComponent(item.id)}">${escapeHTML(item.name)}</a></li>`).join("")}</ul>
+                    </article>
+                `).join("")}
+            </div>
+        `;
+    },
+
+    elig() {
+        const selected = eligibilityResult ? getScholarship(eligibilityResult.id) : null;
+
+        let resultHTML = "";
+        if (selected && eligibilityResult) {
+            const degreeMatches = selected.levels.includes(eligibilityResult.degree);
+
+            resultHTML = `
+                <article class="card" style="margin-top:20px">
+                    <h3>${escapeHTML(selected.name)}</h3>
+                    <p>${degreeMatches
+                        ? '<span class="tag g">Degree level appears in catalogue</span>'
+                        : '<span class="tag s">Degree level not listed in this catalogue entry</span>'
+                    }</p>
+                    <p><b>Nationality:</b> Must be checked in the current official call.</p>
+                    <p><b>Subject:</b> Must be checked in the current programme list.</p>
+                    <p><b>Academic grades:</b> Must be checked in the current official requirements.</p>
+                    <p><b>Language:</b> Must be checked against the accepted tests and scores.</p>
+                    <p><b>Deadline:</b> Not verified in this demonstration catalogue.</p>
+                    <p>${officialLink(selected, "Check official eligibility rules")}</p>
+                    <div class="notice">
+                        This is not an eligibility decision. The degree-level comparison is only a
+                        basic catalogue check and does not account for nationality, age, prior study,
+                        subject restrictions or other programme-specific conditions.
+                    </div>
+                </article>
+            `;
+        }
+
+        return `
+            <h1>Eligibility research checklist</h1>
+            <p class="mu">Use this tool to identify what to verify. It cannot confirm eligibility.</p>
+
+            <form class="card" id="eligibility-form">
+                <label for="eligibility-programme">Programme</label>
+                <select id="eligibility-programme" name="id">
+                    ${SCHOLARSHIPS.map(item => `<option value="${escapeHTML(item.id)}" ${eligibilityResult?.id === item.id ? "selected" : ""}>${escapeHTML(item.name)}</option>`).join("")}
+                </select>
+
+                <label for="eligibility-degree">Intended degree</label>
+                <select id="eligibility-degree" name="degree">
+                    ${["Bachelor's", "Master's", "PhD"].map(value => `<option ${eligibilityResult?.degree === value ? "selected" : ""}>${value}</option>`).join("")}
+                </select>
+
+                <button type="submit" class="p" style="margin-top:14px">Review requirements</button>
+            </form>
+
+            ${resultHTML}
+        `;
+    },
+
+    docs() {
+        const guides = [
+            ["Motivation letter", "Explain why this programme, why you are prepared for it and what you intend to do afterwards.", "Your goal; two specific examples; programme fit; realistic future contribution."],
+            ["Statement of purpose", "Focus on your academic development, interests and fit with the department.", "Academic background; relevant project or experience; study interests; programme fit."],
+            ["Personal statement", "Use a genuine experience to show your motivation, growth and character.", "A specific moment; challenge; action; what you learned; connection to your goals."],
+            ["CV / academic résumé", "Present relevant education, projects, activities, awards and skills clearly.", "Education; projects; experience; awards; volunteering; technical skills; languages."],
+            ["Recommendation letters", "Ask suitable teachers or supervisors early and provide context about the programme.", "Your relationship; relevant work; examples of your strengths; submission deadline."],
+            ["Study plan", "Connect your intended courses and projects with your longer-term academic goals.", "Study objectives; relevant courses; planned projects; career direction."],
+            ["Research proposal", "For programmes that require it, define a focused question and a feasible method.", "Research question; context; method; expected contribution; timeline; references."],
+            ["Scholarship essay", "Answer the exact prompt and respect the required word or character limit.", "Direct answer; evidence; reflection; connection to the scholarship's aims."]
+        ];
+
+        return `
+            <h1>Document preparation centre</h1>
+            <p class="mu">General guidance only. Always follow the instructions and word limits of the specific university or scholarship.</p>
+            <div class="grid">
+                ${guides.map(([title, description, outline]) => `
+                    <details class="card">
+                        <summary>${escapeHTML(title)}</summary>
+                        <p style="margin-top:12px">${escapeHTML(description)}</p>
+                        <p><b>Suggested outline:</b> ${escapeHTML(outline)}</p>
+                    </details>
+                `).join("")}
+            </div>
+        `;
+    },
+
+    admin() {
+        return `
+            <h1>Catalogue review workspace</h1>
+            <div class="notice">
+                <b>Local prototype only:</b> this page has no administrator authentication, shared database
+                or server-side permissions. A review checkbox on this device must never be described as
+                independent verification or shown to other users as proof.
+            </div>
+            <p class="mu">Use this page as a research checklist while preparing the catalogue.</p>
+
+            <div class="scroll">
+                <table>
+                    <thead><tr><th>Programme</th><th>Official source</th><th>Research checklist</th></tr></thead>
+                    <tbody>
+                        ${SCHOLARSHIPS.map(item => `
+                            <tr>
+                                <td><b>${escapeHTML(item.name)}</b><br><span class="mu">${escapeHTML(item.country)}</span></td>
+                                <td>${officialLink(item, "Open source ↗")}</td>
+                                <td>
+                                    <label class="c">
+                                        <input type="checkbox" data-review="${escapeHTML(item.id)}"
+                                            ${localReviews[item.id]?.source ? "checked" : ""}>
+                                        Source opened and checked
+                                    </label>
+                                    <label class="c">
+                                        <input type="checkbox" data-review-eligibility="${escapeHTML(item.id)}"
+                                            ${localReviews[item.id]?.eligibility ? "checked" : ""}>
+                                        Current eligibility checked
+                                    </label>
+                                    <label class="c">
+                                        <input type="checkbox" data-review-deadline="${escapeHTML(item.id)}"
+                                            ${localReviews[item.id]?.deadline ? "checked" : ""}>
+                                        Current deadline checked
+                                    </label>
+                                    <p class="mu">Local research checklist only — not a public verification badge.</p>
+                                </td>
+                            </tr>
+                        `).join("")}
+                    </tbody>
+                </table>
+            </div>
+        `;
+    },
+
+    about() {
+        return `
+            <h1>About ScholarPath</h1>
+            <article class="card">
+                <h3>The problem</h3>
+                <p>
+                    International scholarship information can be spread across university websites,
+                    government portals and programme-specific application pages. Students may need
+                    to visit many sources to understand requirements, funding and application steps.
+                </p>
+                <h3>Our approach</h3>
+                <p>
+                    ScholarPath is a student-built prototype that brings programme discovery,
+                    profile-based research prompts, comparison, application tracking and document
+                    preparation guidance into one interface.
+                </p>
+                <h3>Transparency</h3>
+                <p>
+                    The current catalogue is for demonstration. Programme information is not
+                    independently verified, and current deadlines are not supplied. Users are
+                    directed to official sources for authoritative details.
+                </p>
+            </article>
+
+            <article class="card" style="margin-top:18px">
+                <h3>Technology</h3>
+                <ul>
+                    <li>HTML for page structure.</li>
+                    <li>CSS for responsive layout, visual design and theme styling.</li>
+                    <li>Vanilla JavaScript for navigation, search, filtering and interactive features.</li>
+                    <li>Browser localStorage for saving profile, tracker and comparison data on one device.</li>
+                    <li>GitHub Pages for static website hosting.</li>
+                </ul>
+                <p class="mu">
+                    This version does not include a backend, user accounts, cloud synchronisation,
+                    a live scholarship feed or AI-powered eligibility decisions.
+                </p>
+            </article>
+
+            <article class="card" style="margin-top:18px">
+                <h3>Future development</h3>
+                <ul>
+                    <li>Independently verified catalogue records with source and review dates.</li>
+                    <li>Structured data management and automated update checks.</li>
+                    <li>Secure accounts and cloud synchronisation.</li>
+                    <li>More detailed eligibility rules based on official calls.</li>
+                    <li>User testing and accessibility improvements.</li>
+                </ul>
+            </article>
+        `;
+    }
+};
+
+/* -------------------- Routing -------------------- */
+
+function getRoute() {
+    const raw = decodeURIComponent(location.hash.slice(1) || "home");
+    const [page, ...rest] = raw.split("/");
+    return { page, id: rest.join("/") };
+}
+
+function updateNavigation(activePage) {
+    document.querySelectorAll("nav a[data-v]").forEach(link => {
+        const isActive = link.dataset.v === (activePage === "s" ? "search" : activePage);
+
+        if (isActive) {
+            link.setAttribute("aria-current", "page");
+        } else {
+            link.removeAttribute("aria-current");
+        }
+    });
+}
+
+function render() {
+    const { page, id } = getRoute();
+    const root = $("#app");
+    if (!root) return;
+
+    let content;
+
+    if (page === "s") {
+        content = PAGES.detail(id);
+    } else if (Object.prototype.hasOwnProperty.call(PAGES, page)) {
+        content = PAGES[page]();
+    } else {
+        content = PAGES.home();
+    }
+
+    root.innerHTML = content;
+    updateNavigation(page);
+
+    if (page === "search") {
+        const queryInput = $("#filter-query");
+        if (queryInput && filters.query) {
+            queryInput.focus();
+            queryInput.setSelectionRange(filters.query.length, filters.query.length);
+        }
+    }
+}
+
+function navigateToSearch(query = "", country = "") {
+    filters.query = query;
+    filters.country = country;
+    filters.degree = "";
+    filters.funding = "";
+    filters.experienceFriendly = false;
+    filters.language = "";
+    filters.deadline = "";
+    location.hash = "search";
+    render();
+}
+
+/* -------------------- Actions -------------------- */
+
+function toggleSaved(id) {
+    if (!getScholarship(id)) return;
+
+    if (isSaved(id)) {
+        delete tracker[id];
+        showToast("Removed from your tracker.");
+    } else {
+        ensureTrackerEntry(id);
+        showToast("Added to your tracker.");
+    }
+
+    saveTracker();
+    render();
+}
+
+function toggleCompared(id) {
+    if (!getScholarship(id)) return;
+
+    if (isCompared(id)) {
+        compareList = compareList.filter(value => value !== id);
+        showToast("Removed from comparison.");
+    } else if (compareList.length < 4) {
+        compareList.push(id);
+        showToast("Added to comparison.");
+    } else {
+        showToast("You can compare up to four programmes.");
+        return;
+    }
+
+    saveCompare();
+    render();
+}
+
+function resetFilters() {
+    filters = {
+        query: "",
+        country: "",
+        degree: "",
+        funding: "",
+        experienceFriendly: false,
+        language: "",
+        deadline: ""
+    };
+    render();
+}
+
+/* -------------------- Event handling -------------------- */
+
+document.addEventListener("click", event => {
+    const button = event.target.closest("button");
+    if (!button) return;
+
+    const data = button.dataset;
+
+    if (button.id === "th") {
+        toggleTheme();
+        return;
+    }
+
+    if (data.save) {
+        toggleSaved(data.save);
+        return;
+    }
+
+    if (data.compare) {
+        toggleCompared(data.compare);
+        return;
+    }
+
+    if (data.countryShortcut) {
+        navigateToSearch("", data.countryShortcut);
+        return;
+    }
+
+    if (button.id === "reset-filters") {
+        resetFilters();
+        return;
+    }
+
+    if (button.id === "clear-comparison") {
+        compareList = [];
+        saveCompare();
+        render();
+        showToast("Comparison cleared.");
+        return;
+    }
+
+    if (data.remove) {
+        delete tracker[data.remove];
+        saveTracker();
+        render();
+        showToast("Programme removed from tracker.");
+    }
+});
+
+document.addEventListener("change", event => {
+    const target = event.target;
+    const data = target.dataset;
+
+    if (target.id === "filter-country") {
+        filters.country = target.value;
+        render();
+    } else if (target.id === "filter-degree") {
+        filters.degree = target.value;
+        render();
+    } else if (target.id === "filter-funding") {
+        filters.funding = target.value;
+        render();
+    } else if (target.id === "filter-language") {
+        filters.language = target.value;
+        render();
+    } else if (target.id === "filter-experience") {
+        filters.experienceFriendly = target.checked;
+        render();
+    } else if (data.status) {
+        const entry = ensureTrackerEntry(data.status);
+        entry.status = TRACKER_STATUSES.includes(target.value) ? target.value : "Saved";
+        saveTracker();
+        showToast("Application status updated.");
+    } else if (data.document) {
+        const entry = ensureTrackerEntry(data.document);
+        const documentName = DOCUMENTS[Number(data.documentIndex)];
+
+        if (documentName) {
+            if (target.checked && !entry.documents.includes(documentName)) {
+                entry.documents.push(documentName);
+            } else if (!target.checked) {
+                entry.documents = entry.documents.filter(value => value !== documentName);
+            }
+            saveTracker();
+            render();
+        }
+    } else if (data.link) {
+        const entry = ensureTrackerEntry(data.link);
+        const value = target.value.trim();
+
+        if (value && !safeExternalURL(value)) {
+            showToast("Please enter a valid http or https link.");
+            return;
+        }
+
+        entry.link = value;
+        saveTracker();
+        render();
+    } else if (data.review || data.reviewEligibility || data.reviewDeadline) {
+        const id = data.review || data.reviewEligibility || data.reviewDeadline;
+        if (!localReviews[id]) localReviews[id] = {};
+
+        if (data.review) localReviews[id].source = target.checked;
+        if (data.reviewEligibility) localReviews[id].eligibility = target.checked;
+        if (data.reviewDeadline) localReviews[id].deadline = target.checked;
+
+        writeStorage(STORAGE.reviews, localReviews);
+    }
+});
+
+document.addEventListener("input", event => {
+    if (event.target.id === "filter-query") {
+        filters.query = event.target.value;
+        const cursor = event.target.selectionStart;
+        render();
+
+        const updated = $("#filter-query");
+        if (updated) {
+            updated.focus();
+            updated.setSelectionRange(cursor, cursor);
+        }
+    }
+});
+
+document.addEventListener("focusout", event => {
+    const target = event.target;
+
+    if (target.matches("[data-notes]")) {
+        const id = target.dataset.notes;
+        const entry = ensureTrackerEntry(id);
+        entry.notes = target.value;
+        saveTracker();
+        showToast("Notes saved on this device.");
+    }
+});
+
+document.addEventListener("submit", event => {
+    const form = event.target;
+    event.preventDefault();
+
+    if (form.id === "home-search") {
+        const data = new FormData(form);
+        navigateToSearch(String(data.get("query") || "").trim());
+        return;
+    }
+
+    if (form.id === "profile-form") {
+        const data = new FormData(form);
+
+        const gpaValue = String(data.get("gpa") || "").trim();
+        const ieltsValue = String(data.get("ielts") || "").trim();
+
+        if (gpaValue && (Number(gpaValue) < 0 || Number(gpaValue) > 4)) {
+            showToast("Enter a GPA between 0 and 4, or leave it blank.");
+            return;
+        }
+
+        if (ieltsValue && (Number(ieltsValue) < 0 || Number(ieltsValue) > 9)) {
+            showToast("Enter an IELTS score between 0 and 9, or leave it blank.");
+            return;
+        }
+
+        profile = {
+            nationality: String(data.get("nationality") || "").trim(),
+            gpa: gpaValue,
+            degree: String(data.get("degree") || "Bachelor's"),
+            field: String(data.get("field") || "").trim(),
+            ielts: ieltsValue,
+            experience: data.getAll("experience").map(String)
+        };
+
+        writeStorage(STORAGE.profile, profile);
+        render();
+        showToast("Your profile has been saved on this device.");
+        return;
+    }
+
+    if (form.id === "eligibility-form") {
+        const data = new FormData(form);
+        eligibilityResult = {
+            id: String(data.get("id") || ""),
+            degree: String(data.get("degree") || "Bachelor's")
+        };
+        render();
+    }
+});
+
+/* -------------------- Start application -------------------- */
+
+const savedTheme = readStorage(STORAGE.theme, null);
+applyTheme(savedTheme);
+
+window.addEventListener("hashchange", render);
+
+render();:d.get("lv"),gpa:d.get("gpa"),ielts:d.get("ielts")};R()}if(f.id==="pf"){const d=new FormData(f);pr={nat:d.get("nat"),gpa:d.get("gpa"),lv:d.get("lv"),field:d.get("field"),ielts:d.get("ielts"),ex:d.getAll("ex").concat(d.get("cx").split(",").map(x=>x.trim()).filter(Boolean)),cx:d.get("cx").split(",").map(x=>x.trim()).filter(Boolean)};sv("pr",pr);R()}});
 addEventListener("hashchange",route);route();
