@@ -1129,6 +1129,59 @@ const PAGES = {
         `;
     },
 
+    about() {
+        return `
+            <h1>About ScholarPath</h1>
+            <article class="card">
+                <h3>The problem</h3>
+                <p>
+                    International scholarship information can be spread across university websites,
+                    government portals and programme-specific application pages. Students may need
+                    to visit many sources to understand requirements, funding and application steps.
+                </p>
+                <h3>Our approach</h3>
+                <p>
+                    ScholarPath is a student-built prototype that brings programme discovery,
+                    profile-based research prompts, comparison, application tracking and document
+                    preparation guidance into one interface.
+                </p>
+                <h3>Transparency</h3>
+                <p>
+                    The current catalogue is for demonstration. Programme information is not
+                    independently verified, and current deadlines are not supplied. Users are
+                    directed to official sources for authoritative details.
+                </p>
+            </article>
+
+            <article class="card" style="margin-top:18px">
+                <h3>Technology</h3>
+                <ul>
+                    <li>HTML for page structure.</li>
+                    <li>CSS for responsive layout, visual design and theme styling.</li>
+                    <li>Vanilla JavaScript for navigation, search, filtering and interactive features.</li>
+                    <li>Browser localStorage for saving profile, tracker and comparison data on one device.</li>
+                    <li>GitHub Pages for static website hosting.</li>
+                </ul>
+                <p class="mu">
+                    This version does not include a backend, user accounts, cloud synchronisation,
+                    a live scholarship feed or AI-powered eligibility decisions.
+                </p>
+            </article>
+
+            <article class="card" style="margin-top:18px">
+                <h3>Future development</h3>
+                <ul>
+                    <li>Independently verified catalogue records with source and review dates.</li>
+                    <li>Structured data management and automated update checks.</li>
+                    <li>Secure accounts and cloud synchronisation.</li>
+                    <li>More detailed eligibility rules based on official calls.</li>
+                    <li>User testing and accessibility improvements.</li>
+                </ul>
+            </article>
+        `;
+    }
+};
+
 /* -------------------- Routing -------------------- */
 
 function getRoute() {
@@ -1430,5 +1483,4 @@ applyTheme(savedTheme);
 
 window.addEventListener("hashchange", render);
 
-render();:d.get("lv"),gpa:d.get("gpa"),ielts:d.get("ielts")};R()}if(f.id==="pf"){const d=new FormData(f);pr={nat:d.get("nat"),gpa:d.get("gpa"),lv:d.get("lv"),field:d.get("field"),ielts:d.get("ielts"),ex:d.getAll("ex").concat(d.get("cx").split(",").map(x=>x.trim()).filter(Boolean)),cx:d.get("cx").split(",").map(x=>x.trim()).filter(Boolean)};sv("pr",pr);R()}});
-addEventListener("hashchange",route);route();
+render();
